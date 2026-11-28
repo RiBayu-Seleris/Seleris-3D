@@ -1,0 +1,137 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Poppins', ui-sans-serif, system-ui, sans-serif;
+  --color-ink: #17181a;
+  --color-ink-soft: #3a4652;
+  --color-muted: #5d6b78;
+  --color-navy: #195279;
+  --color-navy-deep: #123f5e;
+  --color-cyan: #16b5d8;
+  --color-mist: #eef3f7;
+  --color-line: #d8e1e8;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  html {
+    overscroll-behavior: none;
+  }
+
+  body {
+    margin: 0;
+    background: var(--color-mist);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overscroll-behavior: none;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-cyan);
+    outline-offset: 3px;
+  }
+}
+
+@layer components {
+  .glass-panel {
+    background: rgb(255 255 255 / 0.84);
+    backdrop-filter: blur(8px) saturate(1.2);
+    -webkit-backdrop-filter: blur(8px) saturate(1.2);
+    border: 1px solid rgb(255 255 255 / 0.75);
+    box-shadow: 0 22px 60px -28px rgb(16 42 64 / 0.38);
+  }
+
+  .eyebrow {
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.32em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@keyframes seleris-cahaya-sirkuit {
+  from {
+    stroke-dashoffset: 14;
+  }
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+
+@keyframes loading-orbit-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes loading-orbit-counter {
+  to {
+    rotate: -360deg;
+  }
+}
+
+@keyframes loading-orbit-in {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+.sirkuit-cahaya {
+  stroke-dasharray: 14 110;
+  stroke-dashoffset: 14;
+}
+
+.sirkuit-cahaya-jalan {
+  animation: seleris-cahaya-sirkuit 1s linear infinite alternate;
+}
+
+.loading-orbit {
+  animation: loading-orbit-spin 64s linear infinite;
+}
+
+.loading-orbit-counter {
+  animation: loading-orbit-counter 64s linear infinite;
+}
+
+.loading-orbit-card {
+  animation: loading-orbit-in 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sirkuit-cahaya-jalan,
+  .loading-orbit,
+  .loading-orbit-counter,
+  .loading-orbit-card {
+    animation: none;
+  }
+
+  .sirkuit-cahaya {
+    opacity: 0;
+  }
+}
