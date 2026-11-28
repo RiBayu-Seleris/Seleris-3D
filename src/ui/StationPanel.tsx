@@ -329,7 +329,7 @@ function InfoContent({ info, language }: { info: StationInfo; language: Lang }) 
     <>
       <p className="eyebrow pr-8">{info.eyebrow}</p>
       <div className="mt-3 flex items-start justify-between gap-3">
-        <h2 className="text-[19px] leading-snug font-semibold text-ink">{info.title}</h2>
+        <h2 className="text-[19px] leading-snug font-semibold text-ink short:text-[16px]">{info.title}</h2>
         {info.status && info.status !== 'verified' ? <StatusBadge status={info.status} /> : null}
       </div>
       {info.body ? <p className="mt-2 text-[13px] leading-relaxed text-muted">{info.body}</p> : null}
@@ -401,7 +401,7 @@ export function StationPanel() {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 8, transition: { duration: 0.2 } }}
           transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-          className={`glass-panel fixed inset-x-4 z-20 overflow-y-auto overscroll-contain rounded-3xl p-5 sm:inset-x-6 sm:p-6 md:right-auto md:left-8 md:w-[390px] lg:top-1/2 lg:bottom-auto lg:left-10 lg:max-h-[72vh] lg:-translate-y-1/2 ${
+          className={`glass-panel fixed inset-x-4 z-20 overflow-y-auto overscroll-contain rounded-3xl p-5 sm:inset-x-6 sm:p-6 md:right-auto md:left-8 md:w-[390px] lg:top-1/2 lg:bottom-auto lg:left-10 lg:max-h-[72vh] lg:-translate-y-1/2 short:top-[4.4rem]! short:right-4! short:bottom-[5.6rem]! short:left-auto! short:max-h-none! short:w-[min(360px,46vw)]! short:p-4! ${
             welcomeOpen ? 'bottom-[5.5rem] max-h-[52vh] sm:bottom-28' : 'top-[4.6rem] max-h-[38vh] sm:top-auto sm:bottom-28 sm:max-h-[52vh]'
           }`}
           aria-live="polite"
@@ -419,13 +419,13 @@ export function StationPanel() {
           {welcomeOpen ? (
             <>
               <p className="eyebrow">{t('atrium')}</p>
-              <h2 className="mt-3 text-[19px] leading-snug font-semibold text-ink">{t('welcomeTitle')}</h2>
-              <p className="mt-3 text-[13.5px] leading-relaxed text-muted">{t('welcomeBody')}</p>
-              <div className="mt-6 grid gap-2.5">
+              <h2 className="mt-3 text-[19px] leading-snug font-semibold text-ink short:mt-2 short:text-[16px]">{t('welcomeTitle')}</h2>
+              <p className="mt-3 text-[13.5px] leading-relaxed text-muted short:mt-1.5 short:text-[12px]">{t('welcomeBody')}</p>
+              <div className="mt-6 grid gap-2.5 short:mt-3 short:grid-cols-2 short:gap-2">
                 <button
                   type="button"
                   onClick={() => navigation.chooseMode('guided')}
-                  className="flex h-12 items-center justify-between rounded-full bg-navy px-5 text-[13px] font-medium text-white transition-colors hover:bg-navy-deep"
+                  className="flex h-12 items-center justify-between rounded-full bg-navy px-5 text-[13px] font-medium text-white transition-colors hover:bg-navy-deep short:h-10 short:px-4 short:text-[12px]"
                 >
                   {t('guidedJourney')}
                   <ArrowRightIcon />
@@ -433,7 +433,7 @@ export function StationPanel() {
                 <button
                   type="button"
                   onClick={() => navigation.chooseMode('free')}
-                  className="flex h-12 items-center justify-between rounded-full border border-line bg-white/70 px-5 text-[13px] font-medium text-ink transition-colors hover:bg-white"
+                  className="flex h-12 items-center justify-between rounded-full border border-line bg-white/70 px-5 text-[13px] font-medium text-ink transition-colors hover:bg-white short:h-10 short:px-4 short:text-[12px]"
                 >
                   {t('freeExploration')}
                   <DragIcon width={16} height={16} />

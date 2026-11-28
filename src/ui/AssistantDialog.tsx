@@ -173,7 +173,7 @@ export function AssistantDialog() {
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 12, scale: 0.98, transition: { duration: 0.2 } }}
           transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-          className="glass-panel fixed inset-x-3 bottom-3 z-40 max-h-[78vh] overflow-y-auto overscroll-contain rounded-3xl p-5 sm:inset-x-auto sm:right-6 sm:bottom-auto sm:top-1/2 sm:w-[380px] sm:-translate-y-1/2"
+          className="glass-panel fixed inset-x-3 bottom-3 z-40 max-h-[78vh] overflow-y-auto overscroll-contain rounded-3xl p-5 sm:inset-x-auto sm:right-6 sm:bottom-auto sm:top-1/2 sm:w-[380px] sm:-translate-y-1/2 short:max-h-[calc(100dvh-1.5rem)]! short:p-4!"
         >
           <button
             type="button"

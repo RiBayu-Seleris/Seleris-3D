@@ -20,24 +20,53 @@ function isReloadKey(event: KeyboardEvent): boolean {
   return f5 || shortcut
 }
 
-function measureCircuit(): { side: number; radius: number } {
+interface GateLayout {
+  readonly horizontal: boolean
+  readonly compact: boolean
+  readonly side: number
+  readonly disk: number
+  readonly video: number
+  readonly orbit: number
+  readonly cardW: number
+  readonly cardH: number
+}
+
+function clampValue(value: number, min: number, max: number): number {
+  return Math.min(Math.max(value, min), max)
+}
+
+function measureLayout(): GateLayout {
+  const width = window.innerWidth
+  const height = window.innerHeight
+  const short = Math.min(width, height)
+  const disk = Math.round(clampValue(short * 0.4, 140, 280))
+  const cardW = Math.round(clampValue(disk * 0.39, 60, 108))
+  const cardH = Math.round(cardW * 0.43)
+  const smallest = disk / 2 + cardW * 0.55 + 10
+  const largest = (short * 0.94 - cardH) / 2
   return {
-    side: Math.max(window.innerWidth, window.innerHeight),
-    radius: window.innerWidth >= 1024 ? 140 : window.innerWidth >= 768 ? 120 : 85,
+    horizontal: width >= height,
+    compact: short < 520,
+    side: Math.max(width, height),
+    disk,
+    video: Math.round(disk * 0.78),
+    orbit: Math.round(clampValue(disk * 0.84, smallest, Math.max(smallest, largest))),
+    cardW,
+    cardH,
   }
 }
 
-function useCircuit(): { side: number; radius: number } {
-  const [circuit, setCircuit] = useState(measureCircuit)
+function useGateLayout(): GateLayout {
+  const [layout, setLayout] = useState(measureLayout)
   useEffect(() => {
-    const resize = () => setCircuit(measureCircuit())
+    const resize = () => setLayout(measureLayout())
     window.addEventListener('resize', resize, { passive: true })
     return () => window.removeEventListener('resize', resize)
   }, [])
-  return circuit
+  return layout
 }
 
-function Circuit({ side, radius, running }: { side: number; radius: number; running: boolean }) {
+function Circuit({ side, radius, running, horizontal }: { side: number; radius: number; running: boolean; horizontal: boolean }) {
   const t = side / 2
   const base = [
     `M ${t} 0 L ${t} ${t - radius}`,
@@ -53,7 +82,7 @@ function Circuit({ side, radius, running }: { side: number; radius: number; runn
       aria-hidden="true"
       width={side}
       height={side}
-      className="pointer-events-none absolute top-0 left-0 origin-center -translate-x-1/2 -translate-y-1/2 -rotate-90 lg:rotate-0"
+      className={`pointer-events-none absolute top-0 left-0 origin-center -translate-x-1/2 -translate-y-1/2 ${horizontal ? 'rotate-0' : '-rotate-90'}`}
     >
       <path d={base} fill="none" stroke="currentColor" strokeWidth={1} className="text-black/10" />
       <g opacity={0.85}>
@@ -74,11 +103,17 @@ function Circuit({ side, radius, running }: { side: number; radius: number; runn
   )
 }
 
-function ProductOrbit({ leaving }: { leaving: boolean }) {
+function ProductOrbit({ leaving, layout }: { leaving: boolean; layout: GateLayout }) {
+  const card: CSSProperties = {
+    width: layout.cardW,
+    height: layout.cardH,
+    borderRadius: Math.round(layout.cardH * 0.3),
+  }
   return (
     <div
       aria-hidden="true"
-      className={`absolute top-0 left-0 transition-[opacity,scale] duration-700 ${OPEN_EASE} [--r:138px] md:[--r:198px] lg:[--r:236px] ${
+      style={{ '--r': `${layout.orbit}px` } as CSSProperties}
+      className={`absolute top-0 left-0 transition-[opacity,scale] duration-700 ${OPEN_EASE} ${
         leaving ? 'scale-110 opacity-0' : 'scale-100 opacity-100'
       }`}
     >
@@ -94,8 +129,8 @@ function ProductOrbit({ leaving }: { leaving: boolean }) {
               <div className="absolute top-0 left-0" style={upright}>
                 <div className="loading-orbit-counter absolute top-0 left-0">
                   <div
-                    className="loading-orbit-card absolute top-0 left-0 flex h-[32px] w-[74px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-[10px] border border-[#e3ecef] bg-white px-2 shadow-[0_12px_30px_-16px_rgba(25,82,121,0.35)] md:h-[40px] md:w-[94px] md:rounded-[12px] lg:h-[46px] lg:w-[108px] lg:rounded-[14px]"
-                    style={entrance}
+                    className="loading-orbit-card absolute top-0 left-0 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center border border-[#e3ecef] bg-white px-2 shadow-[0_12px_30px_-16px_rgba(25,82,121,0.35)]"
+                    style={{ ...card, ...entrance }}
                   >
                     <img src={product.logo} alt="" draggable={false} className="max-h-[78%] w-auto max-w-full object-contain" />
                   </div>
@@ -116,7 +151,8 @@ export function LoadingScreen() {
   const t = useT()
   const target = loadingProgress(done)
   const label = currentLoadingLabel(done)
-  const circuit = useCircuit()
+  const layout = useGateLayout()
+  const horizontal = layout.horizontal
   const [shown, setShown] = useState(0)
   const [grown, setGrown] = useState(false)
   const [videoReady, setVideoReady] = useState(false)
@@ -186,20 +222,26 @@ export function LoadingScreen() {
       className={`fixed inset-0 z-50 overflow-hidden ${away ? 'pointer-events-none' : ''}`}
     >
       <div
-        className={`${leaf} bottom-0 left-0 h-1/2 w-full delay-[70ms] lg:top-0 lg:right-0 lg:bottom-auto lg:left-auto lg:h-full lg:w-1/2 ${
-          away ? 'translate-y-full lg:translate-x-full lg:translate-y-0' : ''
+        className={`${leaf} delay-[70ms] ${horizontal ? 'top-0 right-0 h-full w-1/2' : 'bottom-0 left-0 h-1/2 w-full'} ${
+          away ? (horizontal ? 'translate-x-full' : 'translate-y-full') : ''
         }`}
       />
       <div
-        className={`${leaf} top-0 left-0 z-20 h-1/2 w-full lg:h-full lg:w-1/2 ${
-          away ? 'translate-y-[calc(-100%_-_11rem)] lg:translate-x-[calc(-100%_-_11rem)] lg:translate-y-0' : ''
+        className={`${leaf} top-0 left-0 z-20 ${horizontal ? 'h-full w-1/2' : 'h-1/2 w-full'} ${
+          away ? (horizontal ? 'translate-x-[calc(-100%_-_11rem)]' : 'translate-y-[calc(-100%_-_11rem)]') : ''
         }`}
       >
-        <div className="absolute bottom-0 left-1/2 lg:top-1/2 lg:right-0 lg:bottom-auto lg:left-auto">
-          <Circuit side={circuit.side} radius={circuit.radius} running={grown && !away && closing === 'idle'} />
-          <ProductOrbit leaving={away} />
+        <div className={`absolute ${horizontal ? 'top-1/2 right-0' : 'bottom-0 left-1/2'}`}>
+          <Circuit
+            side={layout.side}
+            radius={layout.disk / 2}
+            running={grown && !away && closing === 'idle'}
+            horizontal={horizontal}
+          />
+          <ProductOrbit leaving={away} layout={layout} />
           <div
-            className={`absolute top-0 left-0 flex h-[170px] w-[170px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[#F9F9F9] shadow-2xl transition-transform duration-700 ${OPEN_EASE} md:h-[240px] md:w-[240px] lg:h-[280px] lg:w-[280px] ${
+            style={{ width: layout.disk, height: layout.disk }}
+            className={`absolute top-0 left-0 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[#F9F9F9] shadow-2xl transition-transform duration-700 ${OPEN_EASE} ${
               grown && !away ? 'scale-100' : 'scale-95'
             }`}
           >
@@ -213,9 +255,8 @@ export function LoadingScreen() {
               onLoadedData={() => setVideoReady(true)}
               onCanPlay={() => setVideoReady(true)}
               onContextMenu={(event) => event.preventDefault()}
-              className={`h-auto w-[132px] object-contain transition-opacity duration-200 ease-out md:w-[186px] lg:w-[218px] ${
-                videoReady ? 'opacity-100' : 'opacity-0'
-              }`}
+              style={{ width: layout.video }}
+              className={`h-auto object-contain transition-opacity duration-200 ease-out ${videoReady ? 'opacity-100' : 'opacity-0'}`}
             >
               <source src={loadingMov} type="video/quicktime" />
               <source src={loadingWebm} type="video/webm" />
@@ -224,9 +265,11 @@ export function LoadingScreen() {
         </div>
       </div>
       <div
-        className={`absolute inset-x-0 bottom-6 z-30 flex flex-col items-center gap-1.5 text-center transition-opacity duration-500 lg:right-auto lg:bottom-10 lg:left-10 lg:items-start lg:text-left ${
-          opening || closing !== 'idle' ? 'opacity-0' : 'opacity-100'
-        }`}
+        className={`absolute z-30 flex flex-col gap-1.5 transition-opacity duration-500 ${
+          horizontal
+            ? `items-start text-left ${layout.compact ? 'bottom-4 left-5' : 'bottom-10 left-10'}`
+            : 'inset-x-0 bottom-6 items-center text-center'
+        } ${opening || closing !== 'idle' ? 'opacity-0' : 'opacity-100'}`}
       >
         <p className="eyebrow">The Seleris Experience</p>
         <p className="text-[11.5px] text-muted">

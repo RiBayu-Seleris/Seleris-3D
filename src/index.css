@@ -1,5 +1,7 @@
 @import 'tailwindcss';
 
+@custom-variant short (@media (max-height: 520px) and (orientation: landscape));
+
 @theme {
   --font-sans: 'Poppins', ui-sans-serif, system-ui, sans-serif;
   --color-ink: #17181a;
@@ -133,5 +135,29 @@
 
   .sirkuit-cahaya {
     opacity: 0;
+  }
+}
+
+@keyframes rotate-hint {
+  0%,
+  20% {
+    rotate: 0deg;
+  }
+  55%,
+  85% {
+    rotate: -90deg;
+  }
+  100% {
+    rotate: 0deg;
+  }
+}
+
+.rotate-hint {
+  animation: rotate-hint 2.6s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rotate-hint {
+    animation: none;
   }
 }

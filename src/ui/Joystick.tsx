@@ -66,7 +66,7 @@ export function Joystick() {
       onPointerUp={release}
       onPointerCancel={release}
       onLostPointerCapture={release}
-      className="glass-panel fixed bottom-[6.4rem] left-5 z-30 grid h-[116px] w-[116px] touch-none place-items-center rounded-full select-none sm:bottom-[7.2rem]"
+      className="glass-panel fixed bottom-[6.4rem] left-5 z-30 grid h-[116px] w-[116px] touch-none place-items-center rounded-full select-none sm:bottom-[7.2rem] short:bottom-[5.6rem]! short:h-[96px]! short:w-[96px]!"
     >
       <span className="pointer-events-none absolute inset-3 rounded-full border border-line" />
       <span className="pointer-events-none absolute top-2 text-[9px] text-muted">▲</span>

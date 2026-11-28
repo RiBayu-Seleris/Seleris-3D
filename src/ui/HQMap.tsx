@@ -86,7 +86,7 @@ export function HQMap() {
             exit={{ opacity: 0, y: 12, scale: 0.98 }}
             transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
             onClick={(event) => event.stopPropagation()}
-            className="glass-panel relative grid max-h-[92vh] w-full max-w-[920px] gap-6 overflow-y-auto rounded-[28px] p-5 sm:p-7 md:grid-cols-[1.05fr_1fr] md:gap-8"
+            className="glass-panel relative grid max-h-[92vh] w-full max-w-[920px] gap-6 overflow-y-auto rounded-[28px] p-5 sm:p-7 md:grid-cols-[1.05fr_1fr] md:gap-8 short:max-h-[96dvh]! short:grid-cols-[auto_1fr]! short:gap-5! short:p-4!"
           >
             <button
               ref={closeButton}
@@ -121,7 +121,7 @@ export function HQMap() {
                       </div>
                       <svg
                         viewBox="-35 -29 70 76"
-                        className="mx-auto w-full max-w-[440px]"
+                        className="mx-auto w-full max-w-[440px] short:h-[58dvh]! short:w-auto!"
                         role="img"
                         aria-label={t('museumMap')}
                       >

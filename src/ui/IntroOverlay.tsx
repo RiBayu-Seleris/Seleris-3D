@@ -1,4 +1,5 @@
 import { AnimatePresence, motion, type Variants } from 'framer-motion'
+import { requestLandscape } from '../lib/orientation'
 import { MAIN_SITE_URL } from '../content/ui'
 import { useExperience } from '../state/experience'
 import { navigation } from '../state/navigation'
@@ -61,7 +62,10 @@ export function IntroOverlay() {
             <motion.div variants={itemVariants} className="mt-8 flex flex-wrap items-center gap-3">
               <button
                 type="button"
-                onClick={() => void navigation.enter()}
+                onClick={() => {
+                  void requestLandscape()
+                  void navigation.enter()
+                }}
                 className="group flex h-12 items-center gap-3 rounded-full bg-navy pr-5 pl-6 text-[13.5px] font-medium tracking-wide text-white shadow-[0_14px_30px_-14px_rgba(25,82,121,0.8)] transition-colors hover:bg-navy-deep"
               >
                 {outside ? t('enterAgain') : t('enter')}
@@ -78,7 +82,10 @@ export function IntroOverlay() {
               ) : (
                 <button
                   type="button"
-                  onClick={() => void navigation.skipIntro()}
+                  onClick={() => {
+                    void requestLandscape()
+                    void navigation.skipIntro()
+                  }}
                   className="h-12 rounded-full px-4 text-[13px] font-medium text-muted underline-offset-4 transition-colors hover:text-ink hover:underline"
                 >
                   {t('skipIntro')}

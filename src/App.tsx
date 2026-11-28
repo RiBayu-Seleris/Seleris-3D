@@ -6,6 +6,7 @@ import { useLoading } from './state/loading'
 import { navigation } from './state/navigation'
 import { AssistantDialog } from './ui/AssistantDialog'
 import { ContextLostNotice } from './ui/ContextLostNotice'
+import { RotateGate } from './ui/RotateGate'
 import { ControlsHint } from './ui/ControlsHint'
 import { ErrorBoundary } from './ui/ErrorBoundary'
 import { FadeVeil } from './ui/FadeVeil'
@@ -79,6 +80,7 @@ export default function App() {
         <LoadingScreen />
         <KeyboardShortcuts />
         <SwipeGuard />
+        <RotateGate />
       </div>
     </ErrorBoundary>
   )

@@ -3,7 +3,9 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { NeutralToneMapping } from 'three'
 import { QUALITY, lowerTier, type QualitySettings } from '../lib/quality'
+import { PORTRAIT_BLOCK_QUERY } from '../lib/orientation'
 import { IS_HQ } from '../lib/variant'
+import { useMediaQuery } from '../ui/useMediaQuery'
 import { useExperience } from '../state/experience'
 import { CameraController } from './camera/CameraController'
 import { HQScene } from './hq/HQScene'
@@ -108,8 +110,10 @@ export default function Experience({ onReady }: { onReady: () => void }) {
   const quality = useExperience((state) => state.quality)
   const settings = QUALITY[quality]
   const [fixed] = useState(settings)
+  const paused = useMediaQuery(PORTRAIT_BLOCK_QUERY)
   return (
     <Canvas
+      frameloop={paused ? 'never' : 'always'}
       className="absolute! inset-0"
       style={{ touchAction: 'none' }}
       shadows={fixed.shadows ? 'percentage' : false}
