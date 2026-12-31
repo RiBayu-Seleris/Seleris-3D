@@ -39,7 +39,13 @@ async function withFade(action: () => void): Promise<void> {
   store().setFading(false)
 }
 
-async function travel(station: StationId, options: { duration?: number; ease?: string | ((p: number) => number) } = {}) {
+interface TravelSettings {
+  duration?: number
+  ease?: string | ((p: number) => number)
+  recordHistory?: boolean
+}
+
+async function travel(station: StationId, options: TravelSettings = {}) {
   const director = cameraDirector()
   if (!director) return false
   const state = store()
@@ -48,11 +54,11 @@ async function travel(station: StationId, options: { duration?: number; ease?: s
   if (gallery) state.activateGallery(gallery)
   if (state.reducedMotion) {
     await withFade(() => director.place(STATIONS[station]))
-    store().arrive(station, galleryOf(station))
+    store().arrive(station, galleryOf(station), options.recordHistory)
     return true
   }
   const completed = await director.travelTo(STATIONS[station], options)
-  if (completed) store().arrive(station, galleryOf(station))
+  if (completed) store().arrive(station, galleryOf(station), options.recordHistory)
   return completed
 }
 
@@ -102,7 +108,7 @@ export const navigation = {
 
   async skipTransition() {
     const director = cameraDirector()
-    if (!director?.traveling) return
+    if (!director?.traveling || director.locked) return
     if (store().phase === 'intro') {
       director.skip()
       return
@@ -117,13 +123,17 @@ export const navigation = {
     if (mode === 'guided') navigation.next()
   },
 
-  async goTo(station: StationId) {
+  canNavigate(): boolean {
+    return store().phase === 'atrium' && !cameraDirector()?.locked
+  },
+
+  async goTo(station: StationId, recordHistory = true) {
     const state = store()
-    if (state.phase !== 'atrium' || cameraDirector()?.locked) return
+    if (!navigation.canNavigate()) return
     state.setOverlay('none')
     state.setWelcomeOpen(false)
     if (station === state.station && !state.destination && !state.walking) return
-    await travel(station)
+    await travel(station, { recordHistory })
   },
 
   goToGallery(id: GalleryId) {
@@ -144,8 +154,9 @@ export const navigation = {
       void navigation.goTo(GUIDED_ROUTE[previousIndex])
       return
     }
+    if (!navigation.canNavigate()) return
     const previous = state.popHistory()
-    if (previous) void navigation.goTo(previous)
+    if (previous) void navigation.goTo(previous, false)
   },
 
   returnToAtrium() {

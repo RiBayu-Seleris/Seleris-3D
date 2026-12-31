@@ -19,7 +19,7 @@ export const QUALITY: Readonly<Record<QualityTier, QualitySettings>> = {
     shadows: true,
     shadowMapSize: 4096,
     bloom: true,
-    ambientOcclusion: false,
+    ambientOcclusion: true,
     multisampling: 2,
     environmentResolution: 256,
     installationDensity: 1,

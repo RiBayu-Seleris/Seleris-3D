@@ -1,0 +1,27 @@
+{
+  "name": "seleris-journey-server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.12.0 <23" },
+  "scripts": {
+    "start": "TSX_DISABLE_CACHE=1 node --import tsx src/index.ts",
+    "dev:local": "ALLOW_LOOPBACK_ORIGINS=1 WORLD_CONFIG_PATH=../world.local/world.json WALK_GRID_PATH=../world.local/walk-grid.json ANCHORS_PATH=../world.local/anchors.json FRONTEND_ORIGIN=http://localhost:5173 PORT=2567 TSX_DISABLE_CACHE=1 node --import tsx src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "loadtest": "TSX_DISABLE_CACHE=1 node --import tsx scripts/loadtest.ts"
+  },
+  "dependencies": {
+    "@colyseus/core": "0.18.33",
+    "@colyseus/schema": "5.0.53",
+    "@colyseus/ws-transport": "0.18.7",
+    "fastify": "5.12.10",
+    "tsx": "4.23.18"
+  },
+  "devDependencies": {
+    "@colyseus/sdk": "0.18.11",
+    "@types/node": "22.20.8",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

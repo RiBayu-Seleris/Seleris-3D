@@ -8,6 +8,7 @@ import type { GalleryFrame } from '../../architecture/galleries'
 import { Hotspot } from '../../components/Hotspot'
 import { FONTS, SIGN_CHARACTERS } from '../../fonts'
 import { useMaterials } from '../../materials/MaterialsContext'
+import { coverCrop } from './coverCrop'
 import { useSrgbTexture } from './galleryHooks'
 
 export const INK = '#1b2833'
@@ -105,18 +106,14 @@ export function PhotoFrame({
     const inner = [width * 0.82, height * 0.82] as const
     return aspect > inner[0] / inner[1] ? ([inner[0], inner[0] / aspect] as const) : ([inner[1] * aspect, inner[1]] as const)
   }, [aspect, fit, height, width])
+  const shown = useMemo(
+    () => (fit === 'cover' ? coverCrop(texture, aspect, width / height) : texture),
+    [aspect, fit, height, texture, width],
+  )
   useEffect(() => {
-    if (fit !== 'cover') return
-    const target = width / height
-    if (aspect > target) {
-      texture.repeat.set(target / aspect, 1)
-      texture.offset.set((1 - target / aspect) / 2, 0)
-    } else {
-      texture.repeat.set(1, aspect / target)
-      texture.offset.set(0, (1 - aspect / target) / 2)
-    }
-    texture.needsUpdate = true
-  }, [aspect, fit, height, texture, width])
+    if (shown === texture) return
+    return () => shown.dispose()
+  }, [shown, texture])
   useFrame((_, delta) => {
     if (!group.current || !hoverId) return
     const hovered = useExperience.getState().hovered === hoverId
@@ -134,7 +131,7 @@ export function PhotoFrame({
         </mesh>
         <mesh position={[0, 0, 0.004]}>
           <planeGeometry args={[plane[0], plane[1]]} />
-          <meshBasicMaterial map={texture} transparent toneMapped />
+          <meshBasicMaterial map={shown} transparent toneMapped />
         </mesh>
       </group>
       {hoverId && onSelect ? (

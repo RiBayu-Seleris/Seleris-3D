@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { GALLERIES } from '../content/galleries'
 import { useExperience } from '../state/experience'
 import { navigation } from '../state/navigation'
-import { ArrowLeftIcon, ArrowRightIcon, AtriumIcon, MapIcon, SkipIcon, TimelineIcon } from './Icons'
+import { ArrowLeftIcon, ArrowRightIcon, AtriumIcon, EyeIcon, MapIcon, PersonIcon, SkipIcon, TimelineIcon } from './Icons'
 import { stationTitle } from './stationInfo'
 import { useT } from './useT'
 
@@ -41,6 +41,9 @@ export function Hud() {
   const visited = useExperience((state) => state.visited)
   const language = useExperience((state) => state.language)
   const walking = useExperience((state) => state.walking)
+  const liftRiding = useExperience((state) => state.liftRiding)
+  const viewMode = useExperience((state) => state.viewMode)
+  const toggleViewMode = useExperience((state) => state.toggleViewMode)
   const t = useT()
   const traveling = phase === 'entering' || phase === 'leaving' || (phase === 'atrium' && destination !== null)
   const shownStation = destination ?? station
@@ -76,6 +79,11 @@ export function Hud() {
                 />
               </div>
             </div>
+            {walking ? (
+              <BarButton label={viewMode === 'third' ? t('viewFirst') : t('viewThird')} onClick={toggleViewMode}>
+                {viewMode === 'third' ? <EyeIcon /> : <PersonIcon />}
+              </BarButton>
+            ) : null}
             <BarButton label={t('timeline')} onClick={() => navigation.openOverlay('timeline')} showLabel compactHidden>
               <TimelineIcon />
             </BarButton>
@@ -98,7 +106,7 @@ export function Hud() {
         ) : null}
       </AnimatePresence>
       <AnimatePresence>
-        {traveling ? (
+        {traveling && !liftRiding ? (
           <motion.button
             key="skip"
             type="button"

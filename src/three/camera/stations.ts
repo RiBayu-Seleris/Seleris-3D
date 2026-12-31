@@ -130,7 +130,8 @@ export const ENTRANCE_ANCHORS: readonly RouteAnchor[] = IS_HQ
     ]
 
 export function galleryEntry(id: GalleryId): StationId {
-  return roomStationId(id, 'entry')
+  const spots = gallerySpots(id)
+  return roomStationId(id, spots.includes('entry') ? 'entry' : spots[0])
 }
 
 export const GUIDED_ROUTE: readonly StationId[] = IS_HQ

@@ -26,6 +26,8 @@ import { NearbyCard } from './ui/NearbyCard'
 import { StationPanel } from './ui/StationPanel'
 import { TimelinePanel } from './ui/TimelinePanel'
 import { TopBar } from './ui/TopBar'
+import { PresenceBadge } from './ui/PresenceBadge'
+import { REALTIME_URL } from './net/realtimeStatus'
 
 const MIN_LOADING_MS = 2200
 const LOADING_STARTED = performance.now()
@@ -36,6 +38,8 @@ const Experience = lazy(() =>
     return module
   }),
 )
+
+const RealtimeBridge = REALTIME_URL && IS_HQ ? lazy(() => import('./net/RealtimeBridge')) : null
 
 export default function App() {
   const [webgl] = useState(supportsWebGL2)
@@ -64,6 +68,12 @@ export default function App() {
           <Experience onReady={handleReady} />
         </Suspense>
         <TopBar />
+        <PresenceBadge />
+        {RealtimeBridge && REALTIME_URL ? (
+          <Suspense fallback={null}>
+            <RealtimeBridge url={REALTIME_URL} />
+          </Suspense>
+        ) : null}
         <IntroOverlay />
         <StationPanel />
         <FinaleOverlay />

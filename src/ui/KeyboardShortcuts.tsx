@@ -25,6 +25,7 @@ export function KeyboardShortcuts() {
       if (event.key.toLowerCase() === 'm') navigation.openOverlay('map')
       else if (event.key.toLowerCase() === 't') navigation.openOverlay('timeline')
       else if (event.key.toLowerCase() === 'n') navigation.next()
+      else if (event.key.toLowerCase() === 'v') state.toggleViewMode()
     }
     const up = (event: KeyboardEvent) => releaseKey(event.code)
     const blur = () => releaseAll()

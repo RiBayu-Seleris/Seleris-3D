@@ -38,3 +38,7 @@ export function seededRandom(seed: number): () => number {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296
   }
 }
+
+export function dampAngle(current: number, target: number, lambda: number, delta: number): number {
+  return current + shortestAngle(current, target) * (1 - Math.exp(-lambda * delta))
+}

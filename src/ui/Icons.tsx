@@ -110,3 +110,21 @@ export function DragIcon(props: SVGProps<SVGSVGElement>) {
     </Icon>
   )
 }
+
+export function EyeIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Icon {...props}>
+      <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" />
+      <circle cx="12" cy="12" r="2.6" />
+    </Icon>
+  )
+}
+
+export function PersonIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Icon {...props}>
+      <circle cx="12" cy="6.5" r="2.8" />
+      <path d="M7 20.5v-4.2a5 5 0 0 1 10 0v4.2" />
+    </Icon>
+  )
+}

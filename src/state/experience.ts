@@ -4,12 +4,28 @@ import type { Lang } from '../content/types'
 import { prefersReducedMotion } from '../lib/motion'
 import { detectQuality, type QualityTier } from '../lib/quality'
 import type { StationId } from '../three/camera/SceneCameraConfig'
+import type { ViewMode } from '../three/camera/thirdPerson'
 
 export type Phase = 'loading' | 'intro' | 'entering' | 'atrium' | 'leaving' | 'outside'
 export type Mode = 'guided' | 'free'
 export type Overlay = 'none' | 'map' | 'timeline' | 'assistant'
 
 const LANGUAGE_KEY = 'seleris-journey-language'
+export const MAX_ACTIVE_GALLERIES = 3
+
+const galleryUse = new Map<GalleryId, number>()
+let galleryClock = 0
+
+function retainGalleries(active: readonly GalleryId[], incoming: GalleryId): GalleryId[] {
+  const next = [...active, incoming]
+  while (next.length > MAX_ACTIVE_GALLERIES) {
+    let oldest = 0
+    for (let index = 1; index < next.length - 1; index += 1)
+      if ((galleryUse.get(next[index]) ?? 0) < (galleryUse.get(next[oldest]) ?? 0)) oldest = index
+    next.splice(oldest, 1)
+  }
+  return next
+}
 
 function initialLanguage(): Lang {
   try {
@@ -37,6 +53,8 @@ interface ExperienceState {
   fading: boolean
   contextLost: boolean
   walking: boolean
+  liftRiding: boolean
+  viewMode: ViewMode
   nearby: string | null
   panelHidden: boolean
   activeGalleries: GalleryId[]
@@ -49,7 +67,7 @@ interface ExperienceState {
   setMode: (mode: Mode) => void
   setLanguage: (language: Lang) => void
   depart: (destination: StationId) => void
-  arrive: (station: StationId, galleryId?: GalleryId) => void
+  arrive: (station: StationId, galleryId?: GalleryId, recordHistory?: boolean) => void
   cancelTravel: () => void
   popHistory: () => StationId | undefined
   setOverlay: (overlay: Overlay) => void
@@ -60,6 +78,8 @@ interface ExperienceState {
   setFading: (fading: boolean) => void
   setContextLost: (lost: boolean) => void
   beginWalking: () => void
+  setLiftRiding: (liftRiding: boolean) => void
+  toggleViewMode: () => void
   setNearby: (nearby: string | null) => void
   setPanelHidden: (hidden: boolean) => void
   activateGallery: (id: GalleryId) => void
@@ -86,6 +106,8 @@ export const useExperience = create<ExperienceState>()((set, get) => ({
   fading: false,
   contextLost: false,
   walking: false,
+  liftRiding: false,
+  viewMode: 'third',
   nearby: null,
   panelHidden: false,
   activeGalleries: [],
@@ -106,10 +128,10 @@ export const useExperience = create<ExperienceState>()((set, get) => ({
     set({ language })
   },
   depart: (destination) => set({ destination, hovered: null, walking: false, nearby: null }),
-  arrive: (station, galleryId) => {
+  arrive: (station, galleryId, recordHistory = true) => {
     const state = get()
     const history =
-      state.station !== station && state.station.startsWith('exterior') === false
+      recordHistory && state.station !== station && state.station.startsWith('exterior') === false
         ? [...state.history, state.station].slice(-24)
         : state.history
     const visited =
@@ -132,11 +154,16 @@ export const useExperience = create<ExperienceState>()((set, get) => ({
   setContextLost: (contextLost) => set({ contextLost }),
   beginWalking: () =>
     set({ walking: true, destination: null, mode: 'free', welcomeOpen: false, nearby: null, hovered: null }),
+  setLiftRiding: (liftRiding) => set({ liftRiding }),
+  toggleViewMode: () => set({ viewMode: get().viewMode === 'third' ? 'first' : 'third' }),
   setNearby: (nearby) => set({ nearby }),
   setPanelHidden: (panelHidden) => set({ panelHidden }),
   activateGallery: (id) => {
-    if (get().activeGalleries.includes(id)) return
-    set({ activeGalleries: [...get().activeGalleries, id] })
+    galleryClock += 1
+    galleryUse.set(id, galleryClock)
+    const active = get().activeGalleries
+    if (active.includes(id)) return
+    set({ activeGalleries: retainGalleries(active, id) })
   },
   selectYear: (selectedYear) => set({ selectedYear, panelHidden: false }),
   selectProduct: (selectedProduct) => set({ selectedProduct, panelHidden: false }),

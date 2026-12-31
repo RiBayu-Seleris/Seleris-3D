@@ -1,4 +1,5 @@
-import { Suspense, type ComponentType } from 'react'
+import { useThree } from '@react-three/fiber'
+import { Suspense, useEffect, type ComponentType } from 'react'
 import type { GalleryId } from '../../../content/galleries'
 import { useExperience } from '../../../state/experience'
 import { BeginningGallery } from './BeginningGallery'
@@ -17,6 +18,17 @@ const ROOMS: Readonly<Record<GalleryId, ComponentType>> = {
   future: FutureGallery,
 }
 
+function ShadowInvalidate() {
+  const get = useThree((state) => state.get)
+  useEffect(() => {
+    get().gl.shadowMap.needsUpdate = true
+    return () => {
+      get().gl.shadowMap.needsUpdate = true
+    }
+  }, [get])
+  return null
+}
+
 export function Galleries() {
   const active = useExperience((state) => state.activeGalleries)
   return (
@@ -26,6 +38,7 @@ export function Galleries() {
         return (
           <Suspense key={id} fallback={null}>
             <Room />
+            <ShadowInvalidate />
           </Suspense>
         )
       })}

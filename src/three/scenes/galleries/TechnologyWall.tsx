@@ -8,6 +8,22 @@ import { FONTS } from '../../fonts'
 import { ImagePlane, Label } from './exhibits'
 
 const COLUMN = 2.85
+const ARROW_COLOR = '#4fd8ff'
+
+function FlowArrow({ position }: { position: [number, number, number] }) {
+  return (
+    <group position={position}>
+      <mesh position={[-0.035, 0, 0]}>
+        <planeGeometry args={[0.15, 0.018]} />
+        <meshBasicMaterial color={ARROW_COLOR} toneMapped={false} />
+      </mesh>
+      <mesh position={[0.045, 0, 0]}>
+        <circleGeometry args={[0.05, 3]} />
+        <meshBasicMaterial color={ARROW_COLOR} toneMapped={false} />
+      </mesh>
+    </group>
+  )
+}
 
 export function TechnologyWall({ z, language }: { z: number; language: Lang }) {
   const selected = useExperience((state) => state.selectedTechnology)
@@ -56,7 +72,7 @@ export function TechnologyWall({ z, language }: { z: number; language: Lang }) {
           )
         })}
         {[-0.5, 0.5].map((side) => (
-          <Label key={side} text="→" size={0.3} color="#4fd8ff" font={FONTS.light} position={[side * COLUMN, 0.98, 0.004]} />
+          <FlowArrow key={side} position={[side * COLUMN, 0.98, 0.004]} />
         ))}
       </DigitalDisplay>
     </group>

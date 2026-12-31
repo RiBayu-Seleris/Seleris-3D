@@ -1,12 +1,15 @@
-import { PerformanceMonitor } from '@react-three/drei'
+import { PerformanceMonitor, StatsGl } from '@react-three/drei'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { NeutralToneMapping } from 'three'
+import { PERF_OVERLAY } from '../lib/debugFlags'
 import { QUALITY, lowerTier, type QualitySettings } from '../lib/quality'
 import { PORTRAIT_BLOCK_QUERY } from '../lib/orientation'
 import { IS_HQ } from '../lib/variant'
 import { useMediaQuery } from '../ui/useMediaQuery'
 import { useExperience } from '../state/experience'
+import { LocalAvatar } from './avatar/LocalAvatar'
+import { RemoteAvatars } from './avatar/RemoteAvatars'
 import { CameraController } from './camera/CameraController'
 import { HQScene } from './hq/HQScene'
 import { Effects } from './environment/Effects'
@@ -101,6 +104,9 @@ function Scene({ settings, fixed, onReady }: SceneProps) {
         {IS_HQ ? <HQScene settings={settings} /> : <Museum settings={settings} />}
         <SceneReady onReady={onReady} />
       </Suspense>
+      <LocalAvatar />
+      <RemoteAvatars />
+      {PERF_OVERLAY ? <StatsGl className="fixed! top-auto! bottom-2! left-2!" /> : null}
       <Effects settings={settings} />
     </MaterialsContext.Provider>
   )

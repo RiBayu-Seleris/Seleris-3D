@@ -2,11 +2,13 @@ import gsap from 'gsap'
 import { MathUtils, Vector3, type PerspectiveCamera } from 'three'
 import { clamp, damp } from '../../lib/math'
 import { registerDirector, type DirectorHandle, type TravelRequest } from '../../state/cameraBridge'
+import { useExperience } from '../../state/experience'
 import type { WalkAxes } from '../../state/walkInput'
 import { setElevatorDoors } from '../hq/elevatorState'
 import { anchorFromStation, buildPlan, type PathAnchor, type PathSegment } from './CameraPath'
 import { CameraTransition, type CameraPose } from './CameraTransition'
 import type { LookRange, SceneCameraConfig } from './SceneCameraConfig'
+import { ThirdPersonRig } from './thirdPerson'
 import { constrainStep, walkEyeHeight, walkLevel } from './walkArea'
 
 export interface TravelOptions extends TravelRequest {
@@ -45,6 +47,8 @@ export class CameraDirector implements DirectorHandle {
   private appliedFov = 0
   private walkMode = false
   private riding = false
+  private readonly rig = new ThirdPersonRig()
+  private stepBlocked = false
 
   attach(camera: PerspectiveCamera): void {
     this.camera = camera
@@ -62,6 +66,26 @@ export class CameraDirector implements DirectorHandle {
 
   get locked(): boolean {
     return this.riding
+  }
+
+  get speed(): number {
+    return this.walkMode ? Math.hypot(this.velocity.x, this.velocity.z) : 0
+  }
+
+  get blocked(): boolean {
+    return this.walkMode && this.stepBlocked
+  }
+
+  reconcile(x: number, z: number, tolerance: number): void {
+    if (!this.walkMode) return
+    const position = this.pose.position
+    if (Math.hypot(position.x - x, position.z - z) <= tolerance) return
+    position.x = x
+    position.z = z
+  }
+
+  get avatarVisible(): boolean {
+    return this.walkMode && this.rig.avatarVisible
   }
 
   get position(): Vector3 {
@@ -151,6 +175,7 @@ export class CameraDirector implements DirectorHandle {
   private setRiding(value: boolean): void {
     if (this.riding === value) return
     this.riding = value
+    useExperience.getState().setLiftRiding(value)
     if (value) {
       this.range = { yaw: Math.PI, pitchUp: 0.8, pitchDown: 0.6 }
       return
@@ -254,6 +279,8 @@ export class CameraDirector implements DirectorHandle {
       position.z + this.velocity.z * delta,
       walkLevel(position.y),
     )
+    const wanted = Math.hypot(this.velocity.x, this.velocity.z) * delta
+    this.stepBlocked = wanted > 0.0005 && Math.hypot(nextX - position.x, nextZ - position.z) < wanted * 0.5
     position.x = nextX
     position.z = nextZ
     position.y = damp(position.y, walkEyeHeight(position.y), 3.5, delta)
@@ -300,7 +327,8 @@ export class CameraDirector implements DirectorHandle {
     this.parallax.pitch = damp(this.parallax.pitch, this.parallaxGoal.pitch, 2.4, delta)
     const yaw = this.pose.yaw + this.offset.yaw + this.parallax.yaw
     const pitch = clamp(this.pose.pitch + this.offset.pitch + this.parallax.pitch, -1.2, 1.3)
-    camera.position.copy(this.pose.position)
+    const third = this.walkMode && useExperience.getState().viewMode === 'third'
+    this.rig.place(camera.position, this.pose.position, yaw, pitch, third, delta)
     camera.rotation.set(pitch, -yaw, 0, 'YXZ')
     const fov = fitFov(this.pose.fov, aspect)
     if (Math.abs(fov - this.appliedFov) > 0.001) {

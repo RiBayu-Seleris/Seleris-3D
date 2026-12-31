@@ -1,4 +1,4 @@
-@import 'tailwindcss';
+@import 'tailwindcss' source('./');
 
 @custom-variant short (@media (max-height: 520px) and (orientation: landscape));
 

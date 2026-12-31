@@ -74,6 +74,10 @@ export function ControlsHint() {
               <Key>Shift</Key>
               <span className="ml-1">{t('runKey')}</span>
             </span>
+            <span className="flex items-center gap-1.5">
+              <Key>V</Key>
+              <span className="ml-1">{t('viewKey')}</span>
+            </span>
           </motion.div>
         )
       ) : null}
