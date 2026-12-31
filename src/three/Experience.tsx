@@ -12,7 +12,9 @@ import { LocalAvatar } from './avatar/LocalAvatar'
 import { RemoteAvatars } from './avatar/RemoteAvatars'
 import { CameraController } from './camera/CameraController'
 import { HQScene } from './hq/HQScene'
+import { DaylightDriver } from './environment/DaylightDriver'
 import { Effects } from './environment/Effects'
+import { SceneBackdrop } from './environment/SceneBackdrop'
 import { Lighting } from './environment/Lighting'
 import { SkyDome } from './environment/SkyDome'
 import { StudioEnvironment } from './environment/StudioEnvironment'
@@ -91,8 +93,8 @@ function Scene({ settings, fixed, onReady }: SceneProps) {
   useEffect(() => () => library.dispose(), [library])
   return (
     <MaterialsContext.Provider value={library}>
-      <color attach="background" args={['#e9eff4']} />
-      <fog attach="fog" args={['#e6edf2', 170, 980]} />
+      <DaylightDriver />
+      <SceneBackdrop />
       <SkyDome />
       <StudioEnvironment resolution={fixed.environmentResolution} />
       <Lighting shadows={settings.shadows} mapSize={settings.shadowMapSize} />

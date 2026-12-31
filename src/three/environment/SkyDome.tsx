@@ -1,6 +1,10 @@
+import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo } from 'react'
 import { BackSide, Color, ShaderMaterial, Vector3 } from 'three'
 import { sunPosition } from '../architecture/plan'
+import { daylight } from './daylightState'
+
+const DISC_REFERENCE = 2.7
 
 const vertexShader = `
 varying vec3 vWorld;
@@ -50,6 +54,15 @@ export function SkyDome() {
     })
   }, [])
   useEffect(() => () => material.dispose(), [material])
+  useFrame(() => {
+    if (!daylight.ready) return
+    const uniforms = material.uniforms
+    ;(uniforms.zenith.value as Color).copy(daylight.zenith)
+    ;(uniforms.horizon.value as Color).copy(daylight.horizon)
+    ;(uniforms.ground.value as Color).copy(daylight.ground)
+    ;(uniforms.sunDirection.value as Vector3).copy(daylight.direction)
+    ;(uniforms.sunColor.value as Color).copy(daylight.lightColor).multiplyScalar(Math.min(daylight.lightIntensity / DISC_REFERENCE, 1))
+  })
   return (
     <mesh material={material} renderOrder={-10} frustumCulled={false}>
       <sphereGeometry args={[1500, 48, 24]} />

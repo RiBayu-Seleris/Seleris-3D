@@ -1,14 +1,19 @@
+import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
-import { Object3D, type DirectionalLight } from 'three'
-import { sunPosition } from '../architecture/plan'
+import { Object3D, type DirectionalLight, type HemisphereLight } from 'three'
+import { daylight } from './daylightState'
 
 interface LightingProps {
   readonly shadows: boolean
   readonly mapSize: number
 }
 
+const LIGHT_DISTANCE = 150
+
 export function Lighting({ shadows, mapSize }: LightingProps) {
   const sun = useRef<DirectionalLight>(null)
+  const sky = useRef<HemisphereLight>(null)
+  const appliedVersion = useRef(-1)
   useEffect(() => {
     const shadow = sun.current?.shadow
     if (!shadow?.map) return
@@ -20,17 +25,32 @@ export function Lighting({ shadows, mapSize }: LightingProps) {
     object.position.set(0, 0, 6)
     return object
   }, [])
-  const [x, y, z] = sunPosition()
+
+  useFrame((state) => {
+    const light = sun.current
+    const hemisphere = sky.current
+    if (!light || !hemisphere || !daylight.ready) return
+    light.color.copy(daylight.lightColor)
+    light.intensity = daylight.lightIntensity
+    hemisphere.color.copy(daylight.hemiSky)
+    hemisphere.groundColor.copy(daylight.hemiGround)
+    hemisphere.intensity = daylight.hemiIntensity
+    if (appliedVersion.current === daylight.directionVersion) return
+    appliedVersion.current = daylight.directionVersion
+    light.position.copy(target.position).addScaledVector(daylight.direction, LIGHT_DISTANCE)
+    light.updateMatrixWorld()
+    state.gl.shadowMap.needsUpdate = true
+  })
 
   return (
     <>
-      <hemisphereLight args={['#eef5ff', '#d2c9bd', 0.3]} />
+      <hemisphereLight ref={sky} args={['#eef5ff', '#d2c9bd', 0.3]} />
       <primitive object={target} />
       <directionalLight
         ref={sun}
         color="#fff4e4"
         intensity={2.7}
-        position={[x, y, z + 6]}
+        position={[0, 100, 0]}
         target={target}
         castShadow={shadows}
         shadow-mapSize={[mapSize, mapSize]}
