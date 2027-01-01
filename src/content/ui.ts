@@ -61,8 +61,8 @@ export const UI = {
     en: 'Walk with W A S D. Look around with the arrow keys, a two-finger swipe on the touchpad, or by dragging. Click a gallery door or open the map to jump there.',
   },
   touchHint: {
-    id: 'Gunakan tuas untuk berjalan, seret layar untuk melihat sekeliling.',
-    en: 'Use the stick to walk and drag the screen to look around.',
+    id: 'Gunakan tuas untuk berjalan, tarik melewati lingkaran untuk berlari, seret layar untuk melihat sekeliling.',
+    en: 'Use the stick to walk, pull it past the ring to run, and drag the screen to look around.',
   },
   walkKeys: { id: 'Maju / mundur', en: 'Forward / back' },
   viewKey: { id: 'Sudut pandang', en: 'Camera view' },

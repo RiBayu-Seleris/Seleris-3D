@@ -6,6 +6,7 @@ import { useT } from './useT'
 
 const RADIUS = 40
 const DEAD_ZONE = 0.14
+const SPRINT_REACH = 1.45
 
 export function Joystick() {
   const phase = useExperience((state) => state.phase)
@@ -30,6 +31,8 @@ export function Joystick() {
     let dx = clientX - center.current.x
     let dy = clientY - center.current.y
     const distance = Math.hypot(dx, dy)
+    const sprint = distance > RADIUS * SPRINT_REACH
+    knob.current?.classList.toggle('scale-110', sprint)
     if (distance > RADIUS) {
       dx = (dx / distance) * RADIUS
       dy = (dy / distance) * RADIUS
@@ -38,12 +41,13 @@ export function Joystick() {
     const x = dx / RADIUS
     const y = dy / RADIUS
     if (Math.hypot(x, y) < DEAD_ZONE) setStick(0, 0)
-    else setStick(-y, x)
+    else setStick(-y, x, sprint)
   }
 
   const release = () => {
     active.current = null
     setStick(0, 0)
+    knob.current?.classList.remove('scale-110')
     if (knob.current) knob.current.style.transform = 'translate3d(0, 0, 0)'
   }
 

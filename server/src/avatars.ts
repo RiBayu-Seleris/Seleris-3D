@@ -1,7 +1,7 @@
 import type { Client } from '@colyseus/core'
 import { MapSchema, Schema, StateView, type, view } from '@colyseus/schema'
 import type { InterestConfig } from '../../shared/capacity.ts'
-import { DEFAULT_MOVE_LIMITS, stepBody, type BodyState, type MoveIntent, type StepConstraint } from '../../shared/movement.ts'
+import { DEFAULT_MOVE_LIMITS, stepBody, wrapAngle, type BodyState, type MoveIntent, type StepConstraint } from '../../shared/movement.ts'
 import type { ServerMessage } from '../../shared/protocol.ts'
 import { SpatialGrid } from './aoi.ts'
 import type { Guest } from './sessions.ts'
@@ -17,6 +17,7 @@ class Avatar extends Schema {
   @type('float64') z = 0
   @type('float64') yaw = 0
   @type('string') seatId = ''
+  @type('float32') facing = 0
 }
 
 export class ZoneState extends Schema {
@@ -47,7 +48,7 @@ export interface ConnectedAvatar {
 export class Avatars {
   readonly state = new ZoneState()
   private readonly live = new Map<string, ConnectedAvatar>()
-  private readonly detached = new Map<string, { body: BodyState; until: number }>()
+  private readonly detached = new Map<string, { pose: BodyState & { facing: number }; until: number }>()
   private readonly seats = new Map<string, string>()
   private readonly grid: SpatialGrid
 
@@ -77,10 +78,11 @@ export class Avatars {
     const id = guest.sessionId
     const previous = this.live.get(id)
     const saved = this.detached.get(id)
-    const body = previous?.avatar ?? (saved && saved.until > Date.now() ? saved.body : this.spawn)
+    const pose = previous?.avatar ?? (saved && saved.until > Date.now() ? saved.pose : undefined)
+    const { x, z, yaw } = pose ?? this.spawn
     if (previous) this.removeLive(id, previous)
     this.detached.delete(id)
-    const avatar = new Avatar().assign({ x: body.x, z: body.z, yaw: body.yaw, displayName: guest.displayName })
+    const avatar = new Avatar().assign({ x, z, yaw, facing: pose?.facing ?? yaw, displayName: guest.displayName })
     const view = new StateView()
     const now = performance.now()
     client.userData = guest
@@ -98,8 +100,8 @@ export class Avatars {
     const record = this.live.get(sessionId)
     if (record?.client !== client) return false
     if (reconnectUntil !== undefined) {
-      const { x, z, yaw } = record.avatar
-      this.detached.set(sessionId, { body: { x, z, yaw }, until: reconnectUntil })
+      const { x, z, yaw, facing } = record.avatar
+      this.detached.set(sessionId, { pose: { x, z, yaw, facing }, until: reconnectUntil })
     }
     this.removeLive(sessionId, record)
     this.refreshViews()
@@ -120,7 +122,7 @@ export class Avatars {
     record.motion = undefined
     record.lastTick = now
     this.claim(sessionId, record, null)
-    record.avatar.assign({ x, z, yaw })
+    record.avatar.assign({ x, z, yaw, facing: yaw })
     this.grid.set(sessionId, record.avatar)
     this.refreshViews()
     this.acknowledge(record, seq)
@@ -135,6 +137,8 @@ export class Avatars {
       const newIntent = record.lastAck !== motion.seq
       if (!avatar.seatId && (newIntent || now - motion.receivedAt <= INPUT_EXPIRY_MS)) {
         avatar.assign(stepBody(avatar, motion.intent, dt, DEFAULT_MOVE_LIMITS, this.walk))
+        const { facing } = motion.intent
+        avatar.facing = facing === undefined ? avatar.yaw : wrapAngle(facing)
         this.grid.set(id, avatar)
       }
       if (newIntent) this.acknowledge(record, motion.seq)

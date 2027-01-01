@@ -6,6 +6,7 @@ export interface PeerSample {
   readonly y: number
   readonly z: number
   readonly yaw: number
+  readonly facing: number
 }
 
 export interface PeerPose {
@@ -13,6 +14,8 @@ export interface PeerPose {
   y: number
   z: number
   yaw: number
+  facing: number
+  heading: number
   speed: number
 }
 
@@ -48,12 +51,14 @@ export class SnapshotBuffer {
     const span = Math.max(second.at - first.at, 1)
     const travel = Math.hypot(second.x - first.x, second.z - first.z)
     const speed = (travel / span) * 1000
+    out.heading = travel > 1e-4 ? Math.atan2(second.x - first.x, first.z - second.z) : second.facing
     if (renderAt >= second.at) {
       const ahead = Math.min(renderAt - second.at, MAX_EXTRAPOLATION_MS) / span
       out.x = second.x + (second.x - first.x) * ahead
       out.y = second.y
       out.z = second.z + (second.z - first.z) * ahead
       out.yaw = second.yaw
+      out.facing = second.facing
       out.speed = renderAt - second.at > MAX_EXTRAPOLATION_MS ? 0 : speed
       return true
     }
@@ -62,6 +67,7 @@ export class SnapshotBuffer {
     out.y = first.y + (second.y - first.y) * t
     out.z = first.z + (second.z - first.z) * t
     out.yaw = first.yaw + shortestAngle(first.yaw, second.yaw) * t
+    out.facing = first.facing + shortestAngle(first.facing, second.facing) * t
     out.speed = speed
     return true
   }
@@ -72,5 +78,7 @@ function write(out: PeerPose, sample: PeerSample, speed: number): void {
   out.y = sample.y
   out.z = sample.z
   out.yaw = sample.yaw
+  out.facing = sample.facing
+  out.heading = sample.facing
   out.speed = speed
 }

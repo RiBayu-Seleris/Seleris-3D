@@ -10,6 +10,7 @@ interface AvatarView {
   x: number
   z: number
   yaw: number
+  facing?: number
 }
 
 interface ZoneView {
@@ -144,7 +145,15 @@ export class RealtimeConnection {
     const callbacks = Callbacks.get(room as unknown as Parameters<typeof Callbacks.get>[0]) as unknown as ZoneCallbacks
     callbacks.onAdd('avatars', (avatar, id) => {
       if (id === this.selfId) return
-      const push = () => upsertPeer(id, avatar.displayName, { at: performance.now(), x: avatar.x, y: floorY, z: avatar.z, yaw: avatar.yaw })
+      const push = () =>
+        upsertPeer(id, avatar.displayName, {
+          at: performance.now(),
+          x: avatar.x,
+          y: floorY,
+          z: avatar.z,
+          yaw: avatar.yaw,
+          facing: typeof avatar.facing === 'number' && Number.isFinite(avatar.facing) ? avatar.facing : avatar.yaw,
+        })
       push()
       callbacks.onChange(avatar, push)
     })

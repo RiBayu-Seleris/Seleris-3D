@@ -2,7 +2,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { expect, it } from 'vitest'
 import type { AnchorSet } from '../../shared/anchors.ts'
 import { SYNTHETIC_WORLD } from '../../shared/world/syntheticWorld.ts'
-import { boot, geometryFiles, move, waitForMessage } from './helpers.ts'
+import { boot, geometryFiles, waitForMessage } from './helpers.ts'
 
 const near = { id: 'near', zoneId: 'lobby', x: 0.5, z: 4, yaw: 0.5 }
 const far = { id: 'far', zoneId: 'lobby', x: 7, z: 4, yaw: 1.5 }
@@ -20,18 +20,21 @@ it('acks the current seq, cancels movement and updates both client views on a wa
   await expect.poll(() => observer.avatar(a.sessionId)).toBeDefined()
   await expect.poll(() => walker.avatar(b.sessionId)).toBeDefined()
 
-  walker.send(move(7, 1))
+  walker.send({ type: 'move', seq: 6, intent: { forward: 0, strafe: 0, yaw: 0, sprint: false, facing: -1 } })
+  await expect.poll(() => observer.avatar(a.sessionId)?.facing).toBe(-1)
+  const motion = { type: 'move', seq: 7, intent: { forward: 1, strafe: 0, yaw: 0, sprint: true, facing: -2 } } as const
+  walker.send(motion)
   walker.send({ type: 'warp', anchorId: far.id })
   await expect.poll(() => walker.messages).toContainEqual({ type: 'ack', seq: 7, x: far.x, z: far.z, yaw: far.yaw })
   await expect.poll(() => observer.avatar(a.sessionId)).toBeUndefined()
   await expect.poll(() => walker.avatar(b.sessionId)).toBeUndefined()
 
-  walker.send(move(7, 1))
+  walker.send(motion)
   await delay(200)
-  expect(walker.avatar(a.sessionId)).toMatchObject({ x: far.x, z: far.z, yaw: far.yaw })
+  expect(walker.avatar(a.sessionId)).toMatchObject({ x: far.x, z: far.z, yaw: far.yaw, facing: far.yaw })
   walker.send({ type: 'warp', anchorId: near.id })
   await expect.poll(() => walker.messages).toContainEqual({ type: 'ack', seq: 7, x: near.x, z: near.z, yaw: near.yaw })
-  await expect.poll(() => observer.avatar(a.sessionId)).toMatchObject({ x: near.x, z: near.z, yaw: near.yaw })
+  await expect.poll(() => observer.avatar(a.sessionId)).toMatchObject({ x: near.x, z: near.z, yaw: near.yaw, facing: near.yaw })
   await expect.poll(() => walker.avatar(b.sessionId)).toBeDefined()
 })
 

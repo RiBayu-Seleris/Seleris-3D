@@ -1,41 +1,56 @@
 import { useFrame } from '@react-three/fiber'
-import { useRef } from 'react'
+import { Suspense, useMemo, useRef, useState } from 'react'
 import type { Group } from 'three'
-import { dampAngle } from '../../lib/math'
+import { useExperience } from '../../state/experience'
+import { guestName } from '../../net/guestName'
 import { EYE_HEIGHT } from '../architecture/plan'
 import { director } from '../camera/CameraDirector'
-import { AvatarFigure } from './AvatarFigure'
-import { LOCAL_LOOK } from './avatarLook'
 import { ContactShadow } from './ContactShadow'
-
-const readSpeed = () => director.speed
+import { HumanAvatar, type MotionReader } from './HumanAvatar'
+import { trackLocalMotion } from './localMotion'
+import { characterFor } from './roster'
 
 export function LocalAvatar() {
   const root = useRef<Group>(null)
-  const facing = useRef(0)
-  const placed = useRef(false)
+  const [wanted, setWanted] = useState(false)
+  const language = useExperience((state) => state.language)
+  const character = useMemo(() => characterFor(guestName(language)), [language])
 
-  useFrame((_, rawDelta) => {
+  const readMotion = useMemo<MotionReader>(
+    () => (out) => {
+      const motion = trackLocalMotion(useExperience.getState().viewMode, director.yaw, director.walking, director.travelSpeed)
+      out.speed = director.travelSpeed
+      out.facing = motion.facing
+      out.look = motion.look
+      out.travel = motion.heading
+      out.turnInPlace = true
+      return director.avatarVisible
+    },
+    [],
+  )
+
+  useFrame(() => {
     const group = root.current
     if (!group) return
-    const visible = director.avatarVisible
-    group.visible = visible
-    if (!visible) {
-      placed.current = false
+    if (!director.avatarVisible) {
+      trackLocalMotion(useExperience.getState().viewMode, director.yaw, director.walking, director.travelSpeed)
+      group.visible = false
       return
     }
-    const target = -director.yaw
-    facing.current = placed.current ? dampAngle(facing.current, target, 14, Math.min(rawDelta, 0.1)) : target
-    placed.current = true
+    if (!wanted) setWanted(true)
     const eye = director.position
     group.position.set(eye.x, eye.y - EYE_HEIGHT, eye.z)
-    group.rotation.y = facing.current
+    group.visible = true
   })
 
   return (
     <group ref={root} visible={false}>
       <ContactShadow />
-      <AvatarFigure look={LOCAL_LOOK} readSpeed={readSpeed} />
+      {wanted ? (
+        <Suspense fallback={null}>
+          <HumanAvatar character={character} readMotion={readMotion} />
+        </Suspense>
+      ) : null}
     </group>
   )
 }

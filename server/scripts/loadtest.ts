@@ -79,7 +79,9 @@ async function drive(bots: Bot[], seconds: number): Promise<void> {
       if (bot.closed) continue
       const seq = ++bot.sent
       const yaw = bot.index * Math.PI / 6 + Math.sin(seq / 24) * 2
-      const message: ClientMessage = { type: 'move', seq, intent: { forward: 1, strafe: 0, yaw, sprint: seq % 20 < 10 } }
+      const message: ClientMessage = {
+        type: 'move', seq, intent: { forward: 1, strafe: 0, yaw, sprint: seq % 20 < 10, facing: yaw },
+      }
       bot.room.send(MESSAGE_CHANNEL, message)
     }
   }
@@ -107,6 +109,7 @@ async function stop(child: ChildProcess): Promise<void> {
 async function main(): Promise<void> {
   const { values } = parseArgs({ options: {
     clients: { type: 'string', default: '10' }, seconds: { type: 'string', default: '10' },
+    stdout: { type: 'boolean' },
   } })
   const clients = bounded(values.clients, '--clients', 40)
   const requestedDurationSeconds = bounded(values.seconds, '--seconds', 60)
@@ -134,12 +137,14 @@ async function main(): Promise<void> {
         cpuModel: processors[0]?.model, logicalCores: processors.length, ramBytes: totalmem(),
       },
     }
-    const directory = new URL('../loadtest-results/', import.meta.url)
-    await mkdir(directory, { recursive: true })
-    const file = new URL(`loadtest-${measuredAt.replace(/[:.]/g, '-')}.json`, directory)
     const json = JSON.stringify(report, null, 2)
-    await writeFile(file, `${json}\n`, { flag: 'wx' })
-    console.log(fileURLToPath(file))
+    if (!values.stdout) {
+      const directory = new URL('../loadtest-results/', import.meta.url)
+      await mkdir(directory, { recursive: true })
+      const file = new URL(`loadtest-${measuredAt.replace(/[:.]/g, '-')}.json`, directory)
+      await writeFile(file, `${json}\n`, { flag: 'wx' })
+      console.log(fileURLToPath(file))
+    }
     console.log(json)
     if (report.joinFailures || report.connectionsDropped) process.exitCode = 1
   } finally {

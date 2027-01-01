@@ -19,6 +19,14 @@ describe('parseClientMessage', () => {
     expect(parseClientMessage('move')).toBeNull()
   })
 
+  it('accepts an optional finite facing and rejects a forged one', () => {
+    const facing = { type: 'move', seq: 4, intent: { forward: 0, strafe: 1, yaw: 0.2, sprint: false, facing: -1.4 } }
+    expect(parseClientMessage(facing)).toEqual(facing)
+    expect(parseClientMessage({ type: 'move', seq: 4, intent: { forward: 0, strafe: 0, yaw: 0, sprint: false, facing: 'left' } })).toBeNull()
+    expect(parseClientMessage({ type: 'move', seq: 4, intent: { forward: 0, strafe: 0, yaw: 0, sprint: false, facing: Number.POSITIVE_INFINITY } })).toBeNull()
+    expect(parseClientMessage({ type: 'move', seq: 4, intent: { forward: 0, strafe: 0, yaw: 0, sprint: false, facing: 900 } })).toBeNull()
+  })
+
   it('drops unknown fields from accepted messages', () => {
     const parsed = parseClientMessage({ type: 'move', seq: 1, dt: 99, intent: { forward: 0, strafe: 0, yaw: 0, sprint: true, x: 9 } })
     expect(parsed).toEqual({ type: 'move', seq: 1, intent: { forward: 0, strafe: 0, yaw: 0, sprint: true } })

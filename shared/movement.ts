@@ -3,6 +3,7 @@ export interface MoveIntent {
   readonly strafe: number
   readonly yaw: number
   readonly sprint: boolean
+  readonly facing?: number
 }
 
 export interface BodyState {
@@ -19,7 +20,7 @@ export interface MoveLimits {
 
 export type StepConstraint = (fromX: number, fromZ: number, toX: number, toZ: number) => readonly [number, number]
 
-export const DEFAULT_MOVE_LIMITS: MoveLimits = { walkSpeed: 2.6, runSpeed: 4.6, maxStepSeconds: 0.25 }
+export const DEFAULT_MOVE_LIMITS: MoveLimits = { walkSpeed: 2, runSpeed: 4.6, maxStepSeconds: 0.25 }
 
 const FULL_TURN = Math.PI * 2
 
@@ -57,6 +58,22 @@ export function stepBody(
   const toZ = body.z + (-cos * forward + sin * strafe) * speed * dt
   const [x, z] = constrain ? constrain(body.x, body.z, toX, toZ) : [toX, toZ]
   return { x, z, yaw }
+}
+
+export interface PlanarInput {
+  readonly forward: number
+  readonly strafe: number
+}
+
+export function reframeIntent(forward: number, strafe: number, fromYaw: number, toYaw: number): PlanarInput {
+  const along = clampUnit(forward)
+  const across = clampUnit(strafe)
+  const length = Math.hypot(along, across)
+  const scale = length > 1 ? 1 / length : 1
+  const turn = wrapAngle(fromYaw - toYaw)
+  const cos = Math.cos(turn)
+  const sin = Math.sin(turn)
+  return { forward: (along * cos - across * sin) * scale, strafe: (along * sin + across * cos) * scale }
 }
 
 export function maxTravel(elapsedSeconds: number, limits: MoveLimits = DEFAULT_MOVE_LIMITS): number {

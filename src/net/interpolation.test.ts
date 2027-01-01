@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { SnapshotBuffer, type PeerPose } from './interpolation'
+import { INTERPOLATION_DELAY_MS, SnapshotBuffer, type PeerPose } from './interpolation'
 
 function pose(): PeerPose {
-  return { x: 0, y: 0, z: 0, yaw: 0, speed: 0 }
+  return { x: 0, y: 0, z: 0, yaw: 0, facing: 0, heading: 0, speed: 0 }
 }
 
 describe('SnapshotBuffer', () => {
@@ -12,8 +12,8 @@ describe('SnapshotBuffer', () => {
 
   it('interpolates between samples behind real time', () => {
     const buffer = new SnapshotBuffer()
-    buffer.push({ at: 0, x: 0, y: 0, z: 0, yaw: 0 })
-    buffer.push({ at: 100, x: 1, y: 0, z: 0, yaw: 0 })
+    buffer.push({ at: 0, x: 0, y: 0, z: 0, yaw: 0, facing: 0 })
+    buffer.push({ at: 100, x: 1, y: 0, z: 0, yaw: 0, facing: 0 })
     const out = pose()
     buffer.sample(170, out, 120)
     expect(out.x).toBeCloseTo(0.5)
@@ -22,17 +22,27 @@ describe('SnapshotBuffer', () => {
 
   it('turns through the short way across the seam', () => {
     const buffer = new SnapshotBuffer()
-    buffer.push({ at: 0, x: 0, y: 0, z: 0, yaw: Math.PI - 0.1 })
-    buffer.push({ at: 100, x: 0, y: 0, z: 0, yaw: -Math.PI + 0.1 })
+    buffer.push({ at: 0, x: 0, y: 0, z: 0, yaw: Math.PI - 0.1, facing: 0 })
+    buffer.push({ at: 100, x: 0, y: 0, z: 0, yaw: -Math.PI + 0.1, facing: 0 })
     const out = pose()
     buffer.sample(170, out, 120)
     expect(Math.abs(out.yaw)).toBeGreaterThan(Math.PI - 0.11)
   })
 
+  it('interpolates facing independently through the short way', () => {
+    const buffer = new SnapshotBuffer()
+    buffer.push({ at: 0, x: 0, y: 0, z: 0, yaw: 0, facing: Math.PI - 0.2 })
+    buffer.push({ at: 100, x: 0, y: 0, z: 0, yaw: 0, facing: -Math.PI + 0.2 })
+    const out = pose()
+    buffer.sample(170, out, 120)
+    expect(out.yaw).toBe(0)
+    expect(Math.abs(out.facing)).toBeGreaterThan(Math.PI - 0.21)
+  })
+
   it('extrapolates briefly then stops when updates dry up', () => {
     const buffer = new SnapshotBuffer()
-    buffer.push({ at: 0, x: 0, y: 0, z: 0, yaw: 0 })
-    buffer.push({ at: 100, x: 1, y: 0, z: 0, yaw: 0 })
+    buffer.push({ at: 0, x: 0, y: 0, z: 0, yaw: 0, facing: 0 })
+    buffer.push({ at: 100, x: 1, y: 0, z: 0, yaw: 0, facing: 0 })
     const out = pose()
     buffer.sample(270, out, 120)
     expect(out.x).toBeCloseTo(1.5)
@@ -43,8 +53,17 @@ describe('SnapshotBuffer', () => {
 
   it('ignores out-of-order samples', () => {
     const buffer = new SnapshotBuffer()
-    buffer.push({ at: 100, x: 1, y: 0, z: 0, yaw: 0 })
-    buffer.push({ at: 50, x: 9, y: 0, z: 0, yaw: 0 })
+    buffer.push({ at: 100, x: 1, y: 0, z: 0, yaw: 0, facing: 0 })
+    buffer.push({ at: 50, x: 9, y: 0, z: 0, yaw: 0, facing: 0 })
     expect(buffer.size).toBe(1)
+  })
+
+  it('reports the direction of travel between snapshots', () => {
+    const buffer = new SnapshotBuffer()
+    buffer.push({ at: 0, x: 0, y: 0, z: 0, yaw: 0, facing: 0 })
+    buffer.push({ at: 100, x: 1, y: 0, z: 0, yaw: 0, facing: 0 })
+    const out = pose()
+    buffer.sample(50 + INTERPOLATION_DELAY_MS, out)
+    expect(out.heading).toBeCloseTo(Math.PI / 2, 9)
   })
 })

@@ -39,6 +39,56 @@ it('acknowledges the newest sequence and clamps forged burst movement to a singl
   expect(ack(connection, 12)).toBeUndefined()
 })
 
+it('syncs wrapped facing independently of movement and falls back to wrapped yaw', async () => {
+  const rates = { tickHz: 2, patchHz: 2 }
+  const ackPoll = { timeout: 2 * (1000 / rates.tickHz) }
+  const patchPoll = { timeout: 2 * (1000 / rates.patchHz) }
+  const server = await boot({ ...SYNTHETIC_WORLD, capacity: { ...capacity, ...rates } })
+  const [walker, viewer] = await Promise.all([server.session(), server.session()])
+  const moving = await server.join(walker)
+  const observer = await server.join(viewer)
+  await expect.poll(() => observer.avatar(walker.sessionId), patchPoll).toBeDefined()
+
+  const [spawnX, , z] = SYNTHETIC_WORLD.spawn.position
+  const x = spawnX + DEFAULT_MOVE_LIMITS.walkSpeed * DEFAULT_MOVE_LIMITS.maxStepSeconds
+  moving.send({
+    type: 'move', seq: 1,
+    intent: { forward: 0, strafe: 1, yaw: 0, sprint: false, facing: 5 * Math.PI / 2 },
+  })
+  await expect.poll(() => ack(moving, 1), ackPoll).toEqual({ type: 'ack', seq: 1, x, z, yaw: 0 })
+  await expect.poll(() => observer.avatar(walker.sessionId), patchPoll).toMatchObject({
+    x, z, yaw: 0, facing: expect.closeTo(Math.PI / 2, 6),
+  })
+
+  moving.send({ type: 'move', seq: 2, intent: { forward: 0, strafe: 0, yaw: 2 * Math.PI - 1, sprint: false } })
+  await expect.poll(() => ack(moving, 2), ackPoll).toEqual({ type: 'ack', seq: 2, x, z, yaw: -1 })
+  await expect.poll(() => observer.avatar(walker.sessionId), patchPoll).toMatchObject({ x, z, yaw: -1, facing: -1 })
+})
+
+it('rejects forged facing values and keeps the observer pose at the spawn yaw', async () => {
+  const spawn = { ...SYNTHETIC_WORLD.spawn, facing: 2 * Math.PI + 0.5 }
+  const server = await boot({ ...SYNTHETIC_WORLD, spawn })
+  const [walker, viewer] = await Promise.all([server.session(), server.session()])
+  const moving = await server.join(walker)
+  const observer = await server.join(viewer)
+  const [x, , z] = spawn.position
+  const pose = { x, z, yaw: 0.5, facing: 0.5 }
+  await expect.poll(() => observer.avatar(walker.sessionId)).toMatchObject(pose)
+
+  const forged = ['1', Infinity, 900]
+  for (const [seq, facing] of forged.entries()) {
+    moving.room.send(MESSAGE_CHANNEL, {
+      type: 'move', seq, intent: { forward: 1, strafe: 0, yaw: -1, sprint: false, facing },
+    })
+  }
+  moving.send({ type: 'ping', sentAt: 1 })
+  await waitForMessage(moving, 'pong')
+  await delay(200)
+  expect(server.metrics.invalidMessages).toBe(forged.length)
+  expect(moving.messages.filter(({ type }) => type === 'ack')).toEqual([])
+  expect(observer.avatar(walker.sessionId)).toMatchObject(pose)
+})
+
 it('filters far peers in initial schema state and removes and restores peers via patches', async () => {
   const interest = { cellSize: 1, viewRadius: 2, maxVisiblePeers: 2 }
   const server = await boot({ ...SYNTHETIC_WORLD, capacity: { ...capacity, interest } })
@@ -94,23 +144,24 @@ it('resumes the same avatar during reconnect grace and replaces an older connect
   const first = await server.join(guest)
   first.send(move(1, 1))
   await expect.poll(() => ack(first, 1)).toBeDefined()
-  first.send(move(2, 0))
+  const facing = -1.25
+  first.send({ type: 'move', seq: 2, intent: { forward: 0, strafe: 0, yaw: 0, sprint: false, facing } })
   await expect.poll(() => ack(first, 2)).toBeDefined()
   const position = ack(first, 2)
+  if (position?.type !== 'ack') throw new Error('missing movement ack')
+  const pose = { x: position.x, z: position.z, yaw: position.yaw, facing }
   await first.room.leave(false)
 
   const resumed = await server.join(guest)
   expect(resumed.room.roomId).toBe(first.room.roomId)
   expect(resumed.room.sessionId).not.toBe(first.room.sessionId)
-  await expect.poll(() => resumed.avatar(guest.sessionId)).toMatchObject({
-    x: position?.type === 'ack' ? position.x : NaN, z: position?.type === 'ack' ? position.z : NaN,
-  })
+  await expect.poll(() => resumed.avatar(guest.sessionId)).toMatchObject(pose)
 
   const replaced = new Promise<number>((resolve) => resumed.room.onLeave.once(resolve))
   const replacement = await server.join(guest)
   expect(await replaced).toBe(REPLACED)
   expect(replacement.room.roomId).toBe(first.room.roomId)
-  await expect.poll(() => replacement.avatar(guest.sessionId)?.z).toBe(position?.type === 'ack' ? position.z : NaN)
+  await expect.poll(() => replacement.avatar(guest.sessionId)).toMatchObject(pose)
   replacement.send({ type: 'ping', sentAt: 23 })
   await waitForMessage(replacement, 'pong')
 })

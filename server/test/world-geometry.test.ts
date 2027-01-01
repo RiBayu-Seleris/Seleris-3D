@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { expect, it } from 'vitest'
 import type { AnchorSet } from '../../shared/anchors.ts'
+import { DEFAULT_MOVE_LIMITS } from '../../shared/movement.ts'
 import { encodeBits, type WalkGrid, type WalkGridLevel } from '../../shared/walkGrid.ts'
 import { SYNTHETIC_WORLD } from '../../shared/world/syntheticWorld.ts'
 import type { WorldConfig } from '../../shared/world/types.ts'
@@ -72,18 +73,20 @@ it('prevents a forged sprint from tunneling through a wall to a walkable cell', 
   const server = await boot(world, await geometryFiles({ grid }))
   const guest = await server.session()
   const connection = await server.join(guest)
+  const [x, , z] = world.spawn.position
+  const sprintStep = DEFAULT_MOVE_LIMITS.runSpeed * DEFAULT_MOVE_LIMITS.maxStepSeconds
   connection.send(move(0, 0))
   await expect.poll(() => connection.messages).toContainEqual(expect.objectContaining({ type: 'ack', seq: 0 }))
   for (let seq = 1; seq <= 8; seq++) {
     connection.room.send(MESSAGE_CHANNEL, {
-      type: 'move', seq, dt: 10000, x: 1.275,
+      type: 'move', seq, dt: 10000, x: x + sprintStep,
       intent: { forward: 0, strafe: 1, yaw: 0, sprint: true },
     })
   }
-  await expect.poll(() => connection.messages).toContainEqual({ type: 'ack', seq: 8, x: 0.125, z: 0.125, yaw: 0 })
+  await expect.poll(() => connection.messages).toContainEqual({ type: 'ack', seq: 8, x, z, yaw: 0 })
 
   connection.send(move(9, -1))
-  await expect.poll(() => connection.messages).toContainEqual({ type: 'ack', seq: 9, x: 0.125, z: 1.275, yaw: 0 })
+  await expect.poll(() => connection.messages).toContainEqual({ type: 'ack', seq: 9, x, z: z + sprintStep, yaw: 0 })
 })
 
 it('uses the first non-spawn-zone anchor and preserves the default and unanchored spawns', async () => {

@@ -50,7 +50,10 @@ function parseIntent(value: unknown): MoveIntent | null {
   const yaw = value.yaw
   if (forward === null || strafe === null || typeof yaw !== 'number' || !Number.isFinite(yaw) || Math.abs(yaw) > 64) return null
   if (typeof value.sprint !== 'boolean') return null
-  return { forward, strafe, yaw, sprint: value.sprint }
+  const facing = value.facing
+  if (facing === undefined) return { forward, strafe, yaw, sprint: value.sprint }
+  if (typeof facing !== 'number' || !Number.isFinite(facing) || Math.abs(facing) > 64) return null
+  return { forward, strafe, yaw, sprint: value.sprint, facing }
 }
 
 export function parseClientMessage(raw: unknown): ClientMessage | null {

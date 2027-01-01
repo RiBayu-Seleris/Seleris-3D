@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { reframeIntent } from '../../shared/movement'
 import { useExperience } from '../state/experience'
 import { readWalkInput, type WalkAxes } from '../state/walkInput'
 import { director } from '../three/camera/CameraDirector'
@@ -6,6 +7,7 @@ import type { StationId } from '../three/camera/SceneCameraConfig'
 import { STATIONS } from '../three/camera/stations'
 import { isWalkable, walkLevel } from '../three/camera/walkArea'
 import { levelBase } from '../three/hq/plan'
+import { localMotion } from '../three/avatar/localMotion'
 import { guestName } from './guestName'
 import { RealtimeConnection } from './RealtimeConnection'
 
@@ -51,11 +53,14 @@ export default function RealtimeBridge({ url }: { url: string }) {
       if (!connection.connected || !director.walking) return
       readWalkInput(axes)
       const halted = director.blocked
+      const look = localMotion.ready ? localMotion.look : director.yaw
+      const input = reframeIntent(halted ? 0 : axes.forward, halted ? 0 : axes.strafe, director.yaw, look)
       connection.sendMove({
-        forward: halted ? 0 : axes.forward,
-        strafe: halted ? 0 : axes.strafe,
-        yaw: director.yaw,
+        forward: input.forward,
+        strafe: input.strafe,
+        yaw: look,
         sprint: axes.sprint,
+        facing: localMotion.ready ? localMotion.facing : director.yaw,
       })
     }, SEND_INTERVAL_MS)
 

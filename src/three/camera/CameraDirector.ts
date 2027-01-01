@@ -1,5 +1,6 @@
 import gsap from 'gsap'
 import { MathUtils, Vector3, type PerspectiveCamera } from 'three'
+import { DEFAULT_MOVE_LIMITS } from '../../../shared/movement'
 import { clamp, damp } from '../../lib/math'
 import { registerDirector, type DirectorHandle, type TravelRequest } from '../../state/cameraBridge'
 import { useExperience } from '../../state/experience'
@@ -18,8 +19,8 @@ export interface TravelOptions extends TravelRequest {
 const DRAG_SENSITIVITY = 0.0034
 const PARALLAX_YAW = 0.026
 const PARALLAX_PITCH = 0.018
-const WALK_SPEED = 2.6
-const RUN_SPEED = 4.6
+const WALK_SPEED = DEFAULT_MOVE_LIMITS.walkSpeed
+const RUN_SPEED = DEFAULT_MOVE_LIMITS.runSpeed
 const TURN_SPEED = 1.55
 const PITCH_SPEED = 0.9
 const WALK_FOV = 62
@@ -49,6 +50,7 @@ export class CameraDirector implements DirectorHandle {
   private riding = false
   private readonly rig = new ThirdPersonRig()
   private stepBlocked = false
+  private groundSpeed = 0
 
   attach(camera: PerspectiveCamera): void {
     this.camera = camera
@@ -70,6 +72,10 @@ export class CameraDirector implements DirectorHandle {
 
   get speed(): number {
     return this.walkMode ? Math.hypot(this.velocity.x, this.velocity.z) : 0
+  }
+
+  get travelSpeed(): number {
+    return this.walkMode ? this.groundSpeed : 0
   }
 
   get blocked(): boolean {
@@ -251,6 +257,7 @@ export class CameraDirector implements DirectorHandle {
     this.velocity.z = 0
     this.velocity.turn = 0
     this.velocity.pitch = 0
+    this.groundSpeed = 0
     this.walkMode = true
   }
 
@@ -280,7 +287,9 @@ export class CameraDirector implements DirectorHandle {
       walkLevel(position.y),
     )
     const wanted = Math.hypot(this.velocity.x, this.velocity.z) * delta
-    this.stepBlocked = wanted > 0.0005 && Math.hypot(nextX - position.x, nextZ - position.z) < wanted * 0.5
+    const moved = Math.hypot(nextX - position.x, nextZ - position.z)
+    this.stepBlocked = wanted > 0.0005 && moved < wanted * 0.5
+    this.groundSpeed = damp(this.groundSpeed, moved / delta, 14, delta)
     position.x = nextX
     position.z = nextZ
     position.y = damp(position.y, walkEyeHeight(position.y), 3.5, delta)
